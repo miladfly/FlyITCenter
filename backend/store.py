@@ -1,5 +1,5 @@
 """SQLite persistence and authenticated encryption. Never return vault blobs to clients."""
-import os, sqlite3, secrets, json, base64, hashlib
+import os, sqlite3, secrets, json, base64, hashlib, asyncio
 from pathlib import Path
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -16,6 +16,10 @@ def private_file(name, default):
 
 KEY = bytes.fromhex(private_file('vault.key', secrets.token_hex(32)))
 BOOTSTRAP = private_file('bootstrap.txt', secrets.token_urlsafe(32))
+
+# Serialises API writes. Handlers that wait on the network (SSH, ESXi) take it
+# only around their database work, so sign-in and edits are not blocked meanwhile.
+mutation_lock = asyncio.Lock()
 
 def db():
     c = sqlite3.connect(ROOT / 'rooja.db')

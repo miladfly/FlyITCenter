@@ -133,7 +133,7 @@ def collect(ip, username, password, expected):
 
 
 def install_routes(app,current,fail):
-    from backend.store import audit, db
+    from backend.store import audit, db, mutation_lock
     @app.post('/api/companies/{company}/hosts/{id}/esxi/{action}')
     async def sync(company:str,id:str,action:str,request:Request):
         user = current(request,'write',company)
@@ -172,8 +172,19 @@ def install_routes(app,current,fail):
             fail(409,'هویت یا نوع هاست تأیید نشد / Verify ESXi identity, certificate and host visibility')
         except Exception:
             fail(422,'دریافت ناموفق بود. دسترسی خواندن، رمز و API هاست را بررسی کنید / Check ESXi login, read permission and API availability')
-        with db() as conn:
-            conn.execute('BEGIN IMMEDIATE')
-            report = merge_host(conn,company,id,inventory,expected)
-            audit(conn,user['id'],'esxi.sync',id,company)
-        return report
+        # The ESXi session ran without the write lock; re-check the host before merging.
+        async with mutation_lock:
+            user = current(request,'write',company)
+            if 'vault' not in user['permissions']:
+                fail()
+            with db() as conn:
+                conn.execute('BEGIN IMMEDIATE')
+                latest = conn.execute("SELECT data FROM records WHERE kind='hosts' AND company_id=? AND id=?",(company,id)).fetchone()
+                if not latest:
+                    fail(404)
+                latest = json.loads(latest[0])
+                if latest.get('ip','') != host.get('ip','') or latest.get('_sync',{}).get('fingerprint') != saved:
+                    fail(409,'Host address or certificate changed during sync; try again')
+                report = merge_host(conn,company,id,inventory,expected)
+                audit(conn,user['id'],'esxi.sync',id,company)
+            return report

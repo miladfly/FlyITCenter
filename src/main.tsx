@@ -983,6 +983,18 @@ function App() {
                                 .join("، ")}
                         </td>
                         <td>
+                          {!u.admin && u.id !== user.id && (user.admin || (u.role_id!=="admin" && access.roles.find((r:any)=>r.id===u.role_id)?.permissions.every((p:string)=>can(p)))) && (
+                            <button
+                              className="icon-btn"
+                              title={t("تعیین رمز جدید", "Set a new password")}
+                              aria-label={t("تعیین رمز جدید", "Set a new password")}
+                              onClick={() =>
+                                open({ type: "reset-password", row: u })
+                              }
+                            >
+                              <LockKeyhole size={16} />
+                            </button>
+                          )}
                           {!u.admin && u.id !== user.id && can("delete") && (user.admin || (u.role_id!=="admin" && access.roles.find((r:any)=>r.id===u.role_id)?.permissions.every((p:string)=>can(p)))) && (
                             <button
                               className="icon-btn danger"
@@ -1462,6 +1474,50 @@ function App() {
                 </form>
               </>
             )}
+            {modal.type === "reset-password" && (
+              <>
+                <span className="modal-icon">
+                  <LockKeyhole size={24} />
+                </span>
+                <h2>{t("تعیین رمز جدید", "Set a new password")}</h2>
+                <p className="muted">
+                  {modal.row.name} · {modal.row.username} ·{" "}
+                  {t(
+                    "کاربر از همهٔ نشست‌هایش خارج می‌شود.",
+                    "The user is signed out of all sessions.",
+                  )}
+                </p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    if (f.get("password") !== f.get("repeat")) {
+                      setError(t("تکرار رمز یکسان نیست", "Passwords do not match"));
+                      return;
+                    }
+                    run(async () => {
+                      await api(`/users/${modal.row.id}/password`, "POST", {
+                        password: f.get("password"),
+                      });
+                      setModal(null);
+                      setNotice(t("رمز کاربر تغییر کرد", "Password updated"));
+                    });
+                  }}
+                >
+                  <label>
+                    {t("رمز جدید", "New password")}
+                    <input name="password" type="password" required minLength={12} maxLength={256} autoComplete="new-password" />
+                  </label>
+                  <label>
+                    {t("تکرار رمز جدید", "Repeat new password")}
+                    <input name="repeat" type="password" required minLength={12} maxLength={256} autoComplete="new-password" />
+                  </label>
+                  <button className="btn primary full" disabled={busy}>
+                    {t("ذخیره رمز", "Save password")}
+                  </button>
+                </form>
+              </>
+            )}
             {modal.type === "account" && (
               <>
                 <span className="avatar large">{user.name[0]}</span>
@@ -1469,6 +1525,42 @@ function App() {
                 <p className="muted">
                   {user.username} · {user.role_id}
                 </p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const form = e.currentTarget;
+                    const f = new FormData(form);
+                    if (f.get("newPassword") !== f.get("repeat")) {
+                      setError(t("تکرار رمز یکسان نیست", "Passwords do not match"));
+                      return;
+                    }
+                    run(async () => {
+                      await api("/me/password", "POST", {
+                        currentPassword: f.get("currentPassword"),
+                        newPassword: f.get("newPassword"),
+                      });
+                      form.reset();
+                      setNotice(t("رمز حساب تغییر کرد؛ نشست‌های دیگر بسته شدند", "Password changed; other sessions were signed out"));
+                    });
+                  }}
+                >
+                  <h4>{t("تغییر رمز حساب", "Change your password")}</h4>
+                  <label>
+                    {t("رمز فعلی", "Current password")}
+                    <input name="currentPassword" type="password" required autoComplete="current-password" />
+                  </label>
+                  <label>
+                    {t("رمز جدید", "New password")}
+                    <input name="newPassword" type="password" required minLength={12} maxLength={256} autoComplete="new-password" />
+                  </label>
+                  <label>
+                    {t("تکرار رمز جدید", "Repeat new password")}
+                    <input name="repeat" type="password" required minLength={12} maxLength={256} autoComplete="new-password" />
+                  </label>
+                  <button className="btn primary full" disabled={busy}>
+                    {t("ذخیره رمز جدید", "Save new password")}
+                  </button>
+                </form>
                 <button
                   className="btn full"
                   onClick={() =>
