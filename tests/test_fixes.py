@@ -71,6 +71,21 @@ class FixTests(unittest.TestCase):
         self.assertEqual(self.admin.delete(f'{base}/{client}').status_code,200)
         self.assertNotIn(linked,self.vault_ids())
 
+    def test_email_secret_removed_without_vault_permission(self):
+        # A role that can edit and delete, but not open the vault, still clears emails and deletes clients.
+        self.admin.post('/api/roles',json={'name':'Editor','permissions':['read','write','delete']})
+        role=next(r['id'] for r in self.admin.get('/api/access').json()['roles'] if r['name']=='Editor')
+        self.admin.post('/api/users',json={'username':'editor','password':'Editor-Password-1','role_id':role,'companies':[self.company]})
+        editor=TestClient(app);login(editor,'editor','Editor-Password-1')
+        base=f'/api/companies/{self.company}/records'
+        for action in ('clear','delete'):
+            client=self.admin.post(base+'/clients',json={'name':'Neda '+action,'email':'neda@example.com','emailPassword':'mail-secret'}).json()['id']
+            linked={r['emailVaultId'] for r in self.admin.get(base).json() if r['id']==client}.pop()
+            if action=='clear':r=editor.post(base+'/clients',json={'id':client,'name':'Neda '+action,'email':''})
+            else:r=editor.delete(f'{base}/{client}')
+            self.assertEqual(r.status_code,200,r.text)
+            self.assertNotIn(linked,self.vault_ids())
+
     def test_sign_in_is_not_blocked_by_ssh_collection(self):
         device=self.admin.post(f'/api/companies/{self.company}/records/devices',json={'name':'sw1','ip':'10.0.0.2','ports':24}).json()['id']
         started=threading.Event();release=threading.Event();original=cisco.collect

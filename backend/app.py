@@ -163,7 +163,7 @@ async def save_record(company:str,kind:str,request:Request):
             previous=json.loads(old['data']) if old else {}
             if previous.get('emailVaultId') and not data.get('email'):
                 # Email removed: its stored password must not stay behind in the vault.
-                if 'vault' not in u['permissions']: fail(403,'Vault permission required to remove this linked email')
+                # Deleting a secret reveals nothing, so editing rights are enough.
                 c.execute("DELETE FROM records WHERE id=? AND company_id=? AND kind='vault'",(previous['emailVaultId'],company))
                 audit(c,u['id'],'email.secret.delete',data['name'],company)
             data['emailVaultId']=previous.get('emailVaultId','') if data.get('email') else ''
@@ -209,7 +209,6 @@ def delete_record(company:str,id:str,request:Request):
             if other['id']!=id and any(other.get(field)==id for field in REFERENCE_KINDS): fail(409,'ابتدا وابستگی را ویرایش یا حذف کنید / Reassign or remove dependency first: '+('Vault' if other['kind']=='vault' else other['name']))
         linked=json.loads(r['data']).get('emailVaultId') if r['kind']=='clients' else ''
         if linked:
-            if 'vault' not in u['permissions']: fail(403,'Vault permission required to delete a client with a stored email password')
             c.execute("DELETE FROM records WHERE id=? AND company_id=? AND kind='vault'",(linked,company))
             audit(c,u['id'],'email.secret.delete',json.loads(r['data'])['name'],company)
         if r['kind']=='devices':
