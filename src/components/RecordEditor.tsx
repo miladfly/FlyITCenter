@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check, LockKeyhole } from "lucide-react";
 import { fields, labels } from "../config";
 import { Row, api } from "../api";
-import { Translate, sitePath, media } from "../inventory";
+import { Translate, sitePath, media, fmtDate } from "../inventory";
 const refs: Record<string, string> = {
   siteId: "sites",
   parentId: "sites",
@@ -237,6 +237,12 @@ export function RecordEditor({
                       : undefined
                   }
                 />
+              )}
+              {key === "expiresOn" && values[key] && (
+                <small className="field-hint">
+                  {t("تقویم میلادی · معادل شمسی: ", "Gregorian calendar · Solar Hijri: ")}
+                  {fmtDate(values[key], true)}
+                </small>
               )}
             </label>
           ))}

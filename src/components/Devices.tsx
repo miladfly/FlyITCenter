@@ -232,7 +232,7 @@ export function Devices({
                     <code>
                       {l.source} / {l.sourcePort}
                     </code>
-                    <ArrowRight size={20} />
+                    <ArrowRight size={20} className="flip-rtl" />
                     <code>
                       {l.target} {l.targetPort}
                     </code>

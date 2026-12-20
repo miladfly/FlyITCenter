@@ -174,7 +174,7 @@ export function Dashboard({
           <span className="quick-icon">
             <Command size={24} />
           </span>
-          <span className="eyebrow">LESS SEARCHING. MORE SOLVING.</span>
+          <span className="eyebrow">{t("جست‌وجوی کمتر، حل سریع‌تر", "Less searching. More solving.")}</span>
           <h2>
             {t("کاربر را پیدا کنید.", "Find the person.")}
             <br />

@@ -216,10 +216,13 @@ export function SwitchDiscovery({
               "اطلاعات آخرین دریافت؛ مانیتورینگ زنده نیست.",
               "A point-in-time snapshot, not live monitoring.",
             )}{" "}
-            <code>
-              {device.ip ||
-                t("ابتدا IP مدیریت را ثبت کنید", "Set the management IP first")}
-            </code>
+            {device.ip ? (
+              <code>{device.ip}</code>
+            ) : (
+              <b className="error-text">
+                {t("ابتدا IP مدیریت را ثبت کنید", "Set the management IP first")}
+              </b>
+            )}
           </p>
         </div>
         {canWrite && (

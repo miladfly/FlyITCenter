@@ -1,0 +1,2 @@
+262bd3a3ba8f38bfc653520790e172875a85cd4a1ede3e258c74d602b4821bd4  Fly-IT-Center-2.6.0-Update.zip
+852ced6ba6e8bae666f817a95e66feca294ac59eafcfade9c9f2f2a302169256  Fly-IT-Center-v2.6.0-Windows.zip

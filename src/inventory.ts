@@ -60,3 +60,24 @@ export const media: Record<string, [string, string]> = {
   tunnel: ["تونل", "Tunnel"],
   ethernet: ["کابل شبکه", "Ethernet"],
 };
+/** Number in the reader's digits (Persian digits in Persian mode). */
+export const fmtNum = (n: number | string, fa: boolean) =>
+  Number(n).toLocaleString(fa ? "fa-IR" : "en-US");
+/** A YYYY-MM-DD date: Solar Hijri in Persian mode, readable Gregorian otherwise. */
+export function fmtDate(iso: string, fa: boolean) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return iso || "—";
+  const d = new Date(iso + "T12:00:00Z");
+  return d.toLocaleDateString(fa ? "fa-IR-u-ca-persian" : "en-GB", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+/** A timestamp in Tehran time, in the reader's calendar. */
+export const fmtTime = (iso: string, fa: boolean) =>
+  new Date(iso).toLocaleString(fa ? "fa-IR" : "en-GB", {
+    timeZone: "Asia/Tehran",
+    dateStyle: "medium",
+    timeStyle: "short",
+  });

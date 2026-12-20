@@ -59,7 +59,7 @@ export function AuthScreen({
             "From the first port to the last password. One home for your clients’ IT knowledge.",
           )}
         </p>
-        <small>ORGANIZE. CONNECT. PROTECT.</small>
+        <small>{t("سازمان‌دهی · اتصال · محافظت", "Organize. Connect. Protect.")}</small>
       </section>
       <section className="auth-form">
         <button
