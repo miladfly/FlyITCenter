@@ -1,0 +1,26 @@
+[Unit]
+Description=Fly IT Center HTTPS
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=fly
+StateDirectoryMode=0700
+WorkingDirectory=/opt/fly
+Environment=ROOJA_DATA=/var/lib/fly ROOJA_COOKIE_SECURE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/opt/fly/lib
+UMask=0077
+ExecStartPre=/usr/bin/python3 /opt/cert.py
+ExecStart=/usr/bin/python3 -m uvicorn backend.app:app --host 0.0.0.0 --port 8443 --ssl-keyfile /var/lib/fly/tls.key --ssl-certfile /var/lib/fly/tls.crt --no-proxy-headers --no-access-log
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+PrivateDevices=true
+
+[Install]
+WantedBy=multi-user.target

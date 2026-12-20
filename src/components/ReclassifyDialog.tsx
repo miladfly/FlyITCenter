@@ -1,0 +1,7 @@
+import {useState} from 'react';
+import {api,Row} from '../api';
+import {Translate} from '../inventory';
+export function ReclassifyDialog({company,row,t,done}:{company:string;row:Row;t:Translate;done:()=>Promise<void>}){
+ const [kind,setKind]=useState(row.kind==='servers'?'clients':'servers'),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ return <form onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');try{await api(`/companies/${company}/records/${row.id}/reclassify`,'POST',{kind});await done()}catch(e:any){setError(e.message)}finally{setBusy(false)}}}><h2>{t('اصلاح نوع دارایی','Correct asset type')}</h2><p>{row.name}</p><p className="info-banner">{t('شناسه، شرکت، محل و IP حفظ می‌شوند. نسخهٔ اصلی اطلاعات در خزانه با دسته Classification history نگه‌داری می‌شود؛ رمزهای موجود حذف نمی‌شوند.','The ID, company, location and IP are preserved. Original fields are archived in the vault under Classification history; existing credentials are retained.')}</p><label>{t('نوع صحیح','Correct type')}<select value={kind} onChange={e=>setKind(e.target.value)}>{[['clients',t('کلاینت','Client')],['servers',t('سرور / سرویس','Server / service')],['devices',t('سوئیچ / تجهیز شبکه','Switch / network device')]].filter(([k])=>k!==row.kind).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select></label>{error&&<p role="alert" className="error">{error}</p>}<button disabled={busy} className="btn primary full">{t('تأیید تغییر نوع','Confirm type change')}</button></form>
+}

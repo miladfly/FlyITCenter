@@ -1,0 +1,18 @@
+[Unit]
+Description=Fly IT Center console
+After=fly.service
+[Service]
+StandardInput=tty-force
+StandardOutput=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+ExecStart=/usr/bin/python3 -I /opt/console.py
+Restart=always
+RestartSec=3
+ProtectHome=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/etc/systemd/network
+[Install]
+WantedBy=multi-user.target

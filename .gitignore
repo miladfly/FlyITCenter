@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.local/
+__pycache__/
+*.pyc
+.env
+
+.venv/
+.venv-local/
+screenshots/
+*.tsbuildinfo
