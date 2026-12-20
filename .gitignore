@@ -9,3 +9,7 @@ __pycache__/
 .venv-local/
 screenshots/
 *.tsbuildinfo
+
+# Large VM appliance files are published as GitHub Release assets, not Git blobs.
+artifacts/releases/Fly-IT-Center-2.5.0-OVF.zip
+artifacts/releases/Fly-IT-Center-2.5.0.ova

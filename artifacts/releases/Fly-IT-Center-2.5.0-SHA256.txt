@@ -1,0 +1,4 @@
+46f78e5170ae7b19ae9e186cc4370bfec9fb3fbb116007bcf3866b7c1847e3af  Fly-IT-Center-2.5.0-OVF.zip
+3b55d65e526b45f7f32711f4174cbaa97d1e733cbff25ad60baa0787dd262848  Fly-IT-Center-2.5.0-Update.zip
+819fcf79b84b2c5f5037fe1bd18fe4178f61e22885aacb11b7c49bdda6bf905a  Fly-IT-Center-2.5.0.ova
+50bdb3c4fb95a71f5b5eab354e0ab5db06da8fd49ca039faa7e9017bab8c7043  Fly-IT-Center-v2.5.0-Windows.zip

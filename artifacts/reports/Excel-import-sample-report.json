@@ -1,0 +1,162 @@
+[
+  {
+    "file": "cannnnnn.xlsx",
+    "summary": {
+      "ignored": 511,
+      "imported": 271,
+      "rejected": 4,
+      "archived": 16,
+      "duplicate": 1
+    },
+    "counts": {
+      "vlans": 24,
+      "servers": 87,
+      "vault": 115,
+      "clients": 55,
+      "devices": 6
+    },
+    "rejections": [
+      {
+        "sheet": "VLAN",
+        "row": 6,
+        "column": "E",
+        "reason": "invalid_gateway"
+      },
+      {
+        "sheet": "VLAN",
+        "row": 8,
+        "column": "E",
+        "reason": "invalid_gateway"
+      },
+      {
+        "sheet": "VLAN",
+        "row": 9,
+        "column": "E",
+        "reason": "invalid_gateway"
+      },
+      {
+        "sheet": "VMs",
+        "row": 24,
+        "column": "E",
+        "reason": "invalid_ip"
+      }
+    ]
+  },
+  {
+    "file": "ARPAP.xlsx",
+    "summary": {
+      "ignored": 320,
+      "imported": 48,
+      "archived": 2
+    },
+    "counts": {
+      "vlans": 14,
+      "servers": 16,
+      "vault": 19,
+      "clients": 1
+    },
+    "rejections": []
+  },
+  {
+    "file": "Baguette.xlsx",
+    "summary": {
+      "ignored": 333,
+      "imported": 82,
+      "conflict": 1,
+      "archived": 2
+    },
+    "counts": {
+      "vlans": 21,
+      "servers": 26,
+      "vault": 34,
+      "devices": 3
+    },
+    "rejections": [
+      {
+        "sheet": "Unifi-Internet(192.168.80.X-24)",
+        "row": 2,
+        "column": "",
+        "reason": "different_secret_same_identity"
+      }
+    ]
+  },
+  {
+    "file": "DACP.xlsx",
+    "summary": {
+      "ignored": 552,
+      "imported": 102,
+      "archived": 3,
+      "duplicate": 4,
+      "conflict": 1
+    },
+    "counts": {
+      "vlans": 17,
+      "servers": 33,
+      "vault": 36,
+      "clients": 15,
+      "devices": 4
+    },
+    "rejections": [
+      {
+        "sheet": "MGMT(192.168.120.X-24)",
+        "row": 253,
+        "column": "",
+        "reason": "different_secret_same_identity"
+      }
+    ]
+  },
+  {
+    "file": "Maham.xlsx",
+    "summary": {
+      "ignored": 526,
+      "imported": 92,
+      "conflict": 2,
+      "rejected": 1,
+      "archived": 4
+    },
+    "counts": {
+      "vlans": 16,
+      "servers": 16,
+      "vault": 31,
+      "clients": 27,
+      "devices": 6
+    },
+    "rejections": [
+      {
+        "sheet": "VLAN",
+        "row": 16,
+        "column": "D",
+        "reason": "vlan_exists_at_location"
+      },
+      {
+        "sheet": "VLAN",
+        "row": 17,
+        "column": "D",
+        "reason": "vlan_exists_at_location"
+      },
+      {
+        "sheet": "VOICE(192.168.3.X-29)",
+        "row": 6,
+        "column": "C",
+        "reason": "invalid_ip"
+      }
+    ]
+  },
+  {
+    "file": "DAC.xlsx",
+    "summary": {
+      "ignored": 554,
+      "imported": 70,
+      "archived": 2,
+      "duplicate": 1
+    },
+    "counts": {
+      "vlans": 15,
+      "servers": 18,
+      "vault": 22,
+      "clients": 16,
+      "devices": 1
+    },
+    "rejections": []
+  }
+]
