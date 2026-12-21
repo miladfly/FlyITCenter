@@ -33,9 +33,8 @@ try {
   await page.locator(".stats-grid").waitFor();
   await page.getByLabel("Company", { exact: true }).selectOption(ids.company);
   await expect(page.locator(".renewal-alerts>button")).toHaveCount(2);
-  await expect(page.locator(".renewal-alerts")).toContainText(
-    "۱۴".replace("۱۴", "14"),
-  );
+  // Persian mode shows Persian digits.
+  await expect(page.locator(".renewal-alerts")).toContainText("۱۴ روز مانده");
   await mkdir("/workspace/rooja-it/screenshots", { recursive: true });
   await shot("dashboard-fa");
   await page.locator(".topbar .language").click();

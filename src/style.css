@@ -3120,3 +3120,91 @@ html[dir="rtl"] .auth-art h1 {
 .fit-gauge.warn progress{accent-color:#e48c28}
 .fit-gauge.warn,.vm-list .fit-old{color:#d48019!important}
 .fit-health small{color:inherit;opacity:.8}
+
+/* ---- 2.6.0: polish ---------------------------------------------------- */
+:root { --surface: #fff; --danger: #b65a4a; --focus: #3d9b78; }
+:root[data-theme="dark"] { --surface: #15241d; --danger: #e09584; --focus: #6cc79f; }
+
+/* Persian letters must join: letter-spacing breaks the script. */
+html[lang="fa"] body :not(.logo, .logo *, code, .mono) { letter-spacing: normal !important; }
+html[lang="fa"] .eyebrow { text-transform: none; font-size: 11px; }
+
+/* Visible keyboard focus everywhere. */
+:is(button, a, select, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+:is(html[dir="rtl"]) .flip-rtl { transform: scaleX(-1); }
+
+/* Sidebar: company switcher and a nav that fits on laptop screens. */
+button.workspace-chip { width: 100%; text-align: start; color: inherit; font: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
+button.workspace-chip:hover { border-color: var(--green); background: var(--soft); }
+.workspace-chip b { display: block; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar nav button { padding-block: 8px; transition: background .15s, color .15s; }
+@media (max-height: 820px) { .sidebar nav button { padding-block: 6px; } .sidebar .logo { margin-bottom: 18px; } }
+
+/* Tables: keep the scroll hint on narrow screens. */
+.table-wrap { scrollbar-width: thin; }
+@media (max-width: 650px) {
+  .table-wrap { background: linear-gradient(to left, var(--surface) 30%, transparent), linear-gradient(to right, var(--surface) 30%, transparent) 100% 0, radial-gradient(farthest-side at 0 50%, #0002, transparent), radial-gradient(farthest-side at 100% 50%, #0002, transparent) 100% 0; background-repeat: no-repeat; background-size: 40px 100%, 40px 100%, 12px 100%, 12px 100%; background-attachment: local, local, scroll, scroll; }
+}
+
+/* Activity log: compact, scannable rows. */
+.audit-list > div.audit-row { padding: 12px 23px; gap: 12px; }
+.audit-row .row-icon { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0; background: var(--soft); color: var(--green); }
+.audit-row.secure .row-icon { background: #ecf3fb; color: #4f78a8; }
+.audit-row.danger .row-icon { background: #fbeeeb; color: var(--danger); }
+:root[data-theme="dark"] .audit-row.secure .row-icon { background: #1b2a3a; color: #8db3dd; }
+:root[data-theme="dark"] .audit-row.danger .row-icon { background: #3a2220; }
+.audit-list b { font-size: 12px; color: inherit; font-weight: 600; }
+.audit-list p { direction: inherit; font-size: 11px; color: var(--muted); }
+.audit-list time { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.panel > .section-tools { padding: 0 23px 14px; }
+
+/* Host cards. */
+.host-specs span.muted { color: var(--muted); font-style: italic; }
+
+/* Backup & restore. */
+.backup-panel { padding: 28px; }
+.backup-head { display: flex; gap: 16px; align-items: center; margin-bottom: 22px; }
+.backup-head h2 { margin: 0 0 6px; }
+.backup-head p { margin: 0; color: var(--muted); line-height: 1.9; max-width: 760px; }
+.backup-icon { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; flex-shrink: 0; background: var(--soft); color: var(--green); }
+.backup-step, .backup-card { position: relative; border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; background: var(--surface); }
+.backup-step { display: flex; gap: 14px; background: var(--soft); }
+.backup-step > div { flex: 1; min-width: 0; }
+.backup-step h3, .backup-card h3 { margin: 0 0 4px; font-size: 14px; }
+.backup-step p, .backup-card > p { margin: 0 0 14px; font-size: 12px; }
+.backup-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.backup-fields > label, .backup-inputs label { max-width: none; }
+.step-number { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; font-size: 12px; font-weight: 700; background: var(--green); color: #fff; }
+.backup-card .step-number { position: absolute; inset-block-start: 18px; inset-inline-end: 18px; opacity: .85; }
+.backup-card .card-icon { color: var(--green); margin-bottom: 10px; }
+.backup-grid { margin-top: 18px; gap: 18px; }
+.backup-grid > div.backup-card { border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; display: flex; flex-direction: column; gap: 8px; }
+.backup-grid .btn { margin-top: auto; }
+.backup-card label { display: flex; flex-direction: column; gap: 6px; }
+.file-drop { display: flex !important; flex-direction: row !important; align-items: center; gap: 12px !important; padding: 16px; border: 1.5px dashed var(--line); border-radius: 12px; cursor: pointer; color: var(--muted); transition: border-color .15s, background .15s; }
+.file-drop:hover, .file-drop:focus-within { border-color: var(--green); background: var(--soft); }
+.file-drop.has-file { border-style: solid; border-color: var(--green); color: var(--green); }
+.file-drop span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.file-drop b { color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-drop small { font-size: 10px; text-align: start; }
+.backup-preview { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
+.backup-counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 10px 0; }
+.backup-counts span { display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 11px; color: var(--muted); }
+.backup-counts b { font-size: 18px; color: inherit; }
+.danger-note { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: #fbeeeb; color: var(--danger); font-size: 12px; line-height: 1.8; }
+:root[data-theme="dark"] .danger-note { background: #3a2220; }
+.field-hint { font-size: 11px; }
+.error-text { color: var(--danger); }
+@media (max-width: 750px) { .backup-inputs { grid-template-columns: 1fr; } .backup-step { flex-direction: column; } }
+/* Persian text inside code/mono needs a font that shapes Arabic script. */
+.mono, code { font-family: Inter, Vazirmatn, ui-monospace, monospace; }
+/* The page eyebrow can hold a company name in any script: no caps, no tracking. */
+.eyebrow.page-eyebrow { text-transform: none; letter-spacing: normal; font-size: 12px; font-weight: 600; color: var(--green); }

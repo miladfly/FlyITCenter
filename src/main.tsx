@@ -63,7 +63,8 @@ import {
   CircuitsView,
   RenewalBanner,
 } from "./components/InventoryViews";
-import { sitePath, inScope, connectedPorts } from "./inventory";
+import { sitePath, inScope, connectedPorts, fmtDate, fmtNum, fmtTime } from "./inventory";
+import { pageIntro, auditLabel, IMPORT_PAGES } from "./config";
 function App() {
   const [lang, setLang] = useState(localStorage.getItem("rooja-lang") || "fa");
   const fa = lang === "fa";
@@ -144,6 +145,18 @@ function App() {
         .catch((e) => setError(e.message));
   }, [page, user]);
   function setPage(next:string){ setQuery(""); changePage(next); }
+  // Escape closes the open dialog, like the close button.
+  useEffect(() => {
+    if (!modal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) {
+        setModal(null);
+        setRevealed(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modal, busy]);
   useEffect(() => {
     if (notice) {
       const id = setTimeout(() => setNotice(""), 3500);
@@ -235,7 +248,11 @@ function App() {
         ? rows.find((h) => h.id === r.hostId)?.name || "—"
         : key === "vlanId"
           ? rows.find((h) => h.id === r.vlanId)?.vid || "—"
-          : r[key] || "—";
+          : key === "expiresOn"
+            ? <span title={r[key]}>{fmtDate(r[key], fa)}</span>
+            : key === "warningDays"
+              ? t(`${fmtNum(r[key] ?? 14, true)} روز`, `${r[key] ?? 14} days`)
+              : r[key] || "—";
   async function copy(value: string) {
     try {
       await navigator.clipboard.writeText(value);
@@ -468,14 +485,29 @@ function App() {
     <div className={"app " + (mobile ? "mobile-open" : "")}>
       <aside className="sidebar">
         {logo}
-        <div className="workspace-chip">
-          <span className="workspace-avatar">R</span>
+        <button
+          className="workspace-chip"
+          title={t("انتخاب شرکت", "Choose company")}
+          onClick={() => {
+            setPage("companies");
+            setMobile(false);
+          }}
+        >
+          <span className="workspace-avatar">
+            {(active?.name || "F").trim().slice(0, 1).toUpperCase()}
+          </span>
           <div>
-            <b>{t("فضای کاری من", "My workspace")}</b>
-            <small>{t("مدیریت خدمات IT", "IT service management")}</small>
+            <b>{active?.name || t("هنوز شرکتی انتخاب نشده", "No company yet")}</b>
+            <small>
+              {active?.industry ||
+                t(
+                  `${fmtNum(companies.length, fa)} شرکت در دسترس`,
+                  `${companies.length} companies available`,
+                )}
+            </small>
           </div>
           <ChevronDown size={16} />
-        </div>
+        </button>
         <p className="nav-caption">{t("فضای کاری", "WORKSPACE")}</p>
         <nav>
           {navs
@@ -574,10 +606,12 @@ function App() {
         <main>
           <div className="page-header">
             <div>
-              <div className="eyebrow">
+              <div className="eyebrow page-eyebrow">
                 {page === "dashboard"
-                  ? "WORKSPACE OVERVIEW"
-                  : "YOUR CONNECTED WORKSPACE"}
+                  ? t("نمای کلی فضای کاری", "Workspace overview")
+                  : active && !["companies", "access", "backup", "audit"].includes(page)
+                    ? active.name
+                    : t("فضای کاری شما", "Your workspace")}
               </div>
               <h1>
                 {page === "dashboard"
@@ -590,14 +624,14 @@ function App() {
                       "یک نمای روشن از زیرساخت، شبکه و اطلاعات شرکت‌های شما.",
                       "A clear picture of your companies, infrastructure and IT knowledge.",
                     )
-                  : t(
+                  : t(...(pageIntro[page] || [
                       "اطلاعات منظم، دسترسی سریع و مدیریت آسان.",
                       "Organized information. Quick access. Effortless management.",
-                    )}
+                    ]))}
               </p>
             </div>
             <div className="header-buttons">
-              {can("write") && can("vault") && company && (
+              {can("write") && can("vault") && company && IMPORT_PAGES.includes(page) && (
                 <button
                   className="btn"
                   onClick={() => open({ type: "import" })}
@@ -853,7 +887,7 @@ function App() {
                 </div>
                 <div className="inline">
                   <span className="muted">
-                    {filtered(page).length} {t("مورد", "records")}
+                    {fmtNum(filtered(page).length, fa)} {t("مورد", "records")}
                   </span>
                   {page === "clients" && (
                     <button className="btn" onClick={exportClients}>
@@ -983,6 +1017,18 @@ function App() {
                                 .join("، ")}
                         </td>
                         <td>
+                          {!u.admin && u.id !== user.id && (user.admin || (u.role_id!=="admin" && access.roles.find((r:any)=>r.id===u.role_id)?.permissions.every((p:string)=>can(p)))) && (
+                            <button
+                              className="icon-btn"
+                              title={t("تعیین رمز جدید", "Set a new password")}
+                              aria-label={t("تعیین رمز جدید", "Set a new password")}
+                              onClick={() =>
+                                open({ type: "reset-password", row: u })
+                              }
+                            >
+                              <LockKeyhole size={16} />
+                            </button>
+                          )}
                           {!u.admin && u.id !== user.id && can("delete") && (user.admin || (u.role_id!=="admin" && access.roles.find((r:any)=>r.id===u.role_id)?.permissions.every((p:string)=>can(p)))) && (
                             <button
                               className="icon-btn danger"
@@ -1041,29 +1087,48 @@ function App() {
                 </div>
                 <History size={22} />
               </div>
+              <div className="section-tools">
+                <div className="search-box">
+                  <Search size={18} />
+                  <input
+                    aria-label={t("جست‌وجو در رویدادها", "Search events")}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t("کاربر، عملیات یا مورد…", "User, action or item…")}
+                  />
+                </div>
+              </div>
               <div className="audit-list">
-                {audit.map((a) => (
-                  <div key={a.id}>
-                    <span className="row-icon c0">
-                      {a.action === "vault.reveal" ? (
-                        <Eye size={17} />
-                      ) : (
-                        <Activity size={17} />
-                      )}
-                    </span>
-                    <div>
-                      <b>{a.actor}</b>
-                      <p>
-                        {a.action} · {a.target}
-                      </p>
-                    </div>
-                    <time>
-                      {new Date(a.created).toLocaleString(
-                        fa ? "fa-IR" : "en-US",
-                      )}
-                    </time>
-                  </div>
-                ))}
+                {audit
+                  .filter((a) =>
+                    [a.actor, a.target, a.action, ...auditLabel(a.action)]
+                      .join(" ")
+                      .toLowerCase()
+                      .includes(query.trim().toLowerCase()),
+                  )
+                  .map((a) => {
+                    const [faLabel, enLabel, tone] = auditLabel(a.action);
+                    return (
+                      <div key={a.id} className={"audit-row " + tone}>
+                        <span className="row-icon">
+                          {a.action.startsWith("vault") || a.action.includes("secret") ? (
+                            <Eye size={16} />
+                          ) : (
+                            <Activity size={16} />
+                          )}
+                        </span>
+                        <div>
+                          <b>{t(faLabel, enLabel)}</b>
+                          <p>
+                            <bdi>{a.target}</bdi> · {a.actor}
+                          </p>
+                        </div>
+                        <time dateTime={a.created} title={a.action}>
+                          {fmtTime(a.created, fa)}
+                        </time>
+                      </div>
+                    );
+                  })}
                 {!audit.length && empty()}
               </div>
             </section>
@@ -1079,7 +1144,7 @@ function App() {
                 "Clarity in your data. Confidence in your work.",
               )}
             </span>
-            <span>v2.5.0</span>
+            <span>v2.6.0</span>
           </footer>
         </main>
       </div>
@@ -1117,7 +1182,7 @@ function App() {
             {modal.type === "edit" && (
               <>
                 <span className="modal-icon">
-                  <Plus size={24} />
+                  {modal.values.id ? <Pencil size={22} /> : <Plus size={24} />}
                 </span>
                 <h2>
                   {modal.values.id
@@ -1462,6 +1527,50 @@ function App() {
                 </form>
               </>
             )}
+            {modal.type === "reset-password" && (
+              <>
+                <span className="modal-icon">
+                  <LockKeyhole size={24} />
+                </span>
+                <h2>{t("تعیین رمز جدید", "Set a new password")}</h2>
+                <p className="muted">
+                  {modal.row.name} · {modal.row.username} ·{" "}
+                  {t(
+                    "کاربر از همهٔ نشست‌هایش خارج می‌شود.",
+                    "The user is signed out of all sessions.",
+                  )}
+                </p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    if (f.get("password") !== f.get("repeat")) {
+                      setError(t("تکرار رمز یکسان نیست", "Passwords do not match"));
+                      return;
+                    }
+                    run(async () => {
+                      await api(`/users/${modal.row.id}/password`, "POST", {
+                        password: f.get("password"),
+                      });
+                      setModal(null);
+                      setNotice(t("رمز کاربر تغییر کرد", "Password updated"));
+                    });
+                  }}
+                >
+                  <label>
+                    {t("رمز جدید", "New password")}
+                    <input name="password" type="password" required minLength={12} maxLength={256} autoComplete="new-password" />
+                  </label>
+                  <label>
+                    {t("تکرار رمز جدید", "Repeat new password")}
+                    <input name="repeat" type="password" required minLength={12} maxLength={256} autoComplete="new-password" />
+                  </label>
+                  <button className="btn primary full" disabled={busy}>
+                    {t("ذخیره رمز", "Save password")}
+                  </button>
+                </form>
+              </>
+            )}
             {modal.type === "account" && (
               <>
                 <span className="avatar large">{user.name[0]}</span>
@@ -1469,6 +1578,42 @@ function App() {
                 <p className="muted">
                   {user.username} · {user.role_id}
                 </p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const form = e.currentTarget;
+                    const f = new FormData(form);
+                    if (f.get("newPassword") !== f.get("repeat")) {
+                      setError(t("تکرار رمز یکسان نیست", "Passwords do not match"));
+                      return;
+                    }
+                    run(async () => {
+                      await api("/me/password", "POST", {
+                        currentPassword: f.get("currentPassword"),
+                        newPassword: f.get("newPassword"),
+                      });
+                      form.reset();
+                      setNotice(t("رمز حساب تغییر کرد؛ نشست‌های دیگر بسته شدند", "Password changed; other sessions were signed out"));
+                    });
+                  }}
+                >
+                  <h4>{t("تغییر رمز حساب", "Change your password")}</h4>
+                  <label>
+                    {t("رمز فعلی", "Current password")}
+                    <input name="currentPassword" type="password" required autoComplete="current-password" />
+                  </label>
+                  <label>
+                    {t("رمز جدید", "New password")}
+                    <input name="newPassword" type="password" required minLength={12} maxLength={256} autoComplete="new-password" />
+                  </label>
+                  <label>
+                    {t("تکرار رمز جدید", "Repeat new password")}
+                    <input name="repeat" type="password" required minLength={12} maxLength={256} autoComplete="new-password" />
+                  </label>
+                  <button className="btn primary full" disabled={busy}>
+                    {t("ذخیره رمز جدید", "Save new password")}
+                  </button>
+                </form>
                 <button
                   className="btn full"
                   onClick={() =>

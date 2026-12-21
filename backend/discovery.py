@@ -2,7 +2,7 @@
 import json,secrets
 from fastapi import Request
 from starlette.concurrency import run_in_threadpool
-from backend.store import db,audit
+from backend.store import db,audit,mutation_lock
 from backend import cisco
 from backend.sync import merge_switch
 
@@ -66,7 +66,8 @@ def install_routes(app,current,fail,read_secret):
         u,data=device(request,company,id,True);body=await request.json()
         username=str(body.get('username',''));password=str(body.get('password',''))
         if body.get('vaultId'):
-            password=read_secret(u,company,body['vaultId'],body.get('accountPassword','')).get('password','')
+            async with mutation_lock:  # read_secret records an audit entry
+                password=read_secret(u,company,body['vaultId'],body.get('accountPassword','')).get('password','')
         if not username or not password or len(username)>128 or len(password)>256:fail(422,'Enter SSH credentials')
         saved=pin(company,id)
         expected=body.get('fingerprint','')
@@ -79,15 +80,21 @@ def install_routes(app,current,fail,read_secret):
             outputs=await run_in_threadpool(cisco.collect,data.get('ip',''),body.get('port',22),username,password,expected,enable,test_only)
         except ValueError as e:fail(422,str(e))
         except Exception:fail(422,'SSH collection failed; check credentials, routing and read permissions. Previous data remains unchanged / دریافت SSH ناموفق بود؛ داده‌های قبلی حفظ شدند')
-        try:
-            result={'ok':True} if test_only else save(company,id,u,data,outputs,'ssh')
-            with db() as c:
-                if not saved:
-                    c.execute('INSERT INTO ssh_pins VALUES(?,?,?)',(company,id,expected))
-                    audit(c,u['id'],'ssh.trust',id,company)
-                if test_only:audit(c,u['id'],'ssh.test',id,company)
-            return result
-        except ValueError as e:fail(422,str(e))
+        # The SSH session ran without the write lock; re-check what may have changed meanwhile.
+        async with mutation_lock:
+            u,current_data=device(request,company,id,True)
+            if current_data.get('ip','')!=data.get('ip','') or current_data.get('siteId','')!=data.get('siteId',''):fail(409,'Device IP/location changed; collect again')
+            saved=pin(company,id)
+            if saved and saved!=expected:fail(409,'کلید SSH تغییر کرده است / SSH host key changed')
+            try:
+                result={'ok':True} if test_only else save(company,id,u,current_data,outputs,'ssh')
+                with db() as c:
+                    if not saved:
+                        c.execute('INSERT INTO ssh_pins VALUES(?,?,?)',(company,id,expected))
+                        audit(c,u['id'],'ssh.trust',id,company)
+                    if test_only:audit(c,u['id'],'ssh.test',id,company)
+                return result
+            except ValueError as e:fail(422,str(e))
     @app.post('/api/companies/{company}/devices/{id}/discovery/text')
     async def text_import(company:str,id:str,request:Request):
         u,data=device(request,company,id,True);body=await request.json();outputs=body.get('outputs')

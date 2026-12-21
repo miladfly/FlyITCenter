@@ -1,17 +1,17 @@
-import json,secrets,time,os,ipaddress,collections
+import json,secrets,time,os,ipaddress,collections,re
 from pathlib import Path
 from fastapi import FastAPI,Request,HTTPException,UploadFile,File,Form
 from fastapi.responses import JSONResponse,FileResponse
 from fastapi.staticfiles import StaticFiles
-from backend.store import db,BOOTSTRAP,hash_password,verify_password,encrypt,decrypt,audit
+from backend.store import db,BOOTSTRAP,hash_password,verify_password,encrypt,decrypt,audit,mutation_lock
 from backend.importer import parse
 
 app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
 PERMISSIONS={'read','delete','write','vault','users'}
 from backend.domain import KINDS,FIELDS,clean,validate_relations,tenant_records,REFERENCE_KINDS,renewal_alerts
 attempts=collections.defaultdict(list)
-import asyncio
-mutation_lock=asyncio.Lock()
+# Endpoints that wait on a remote device lock only around their own database writes.
+NETWORK_BOUND=re.compile(r'^/api/companies/[^/]+/(?:devices/[^/]+/(?:discovery|ssh-key)|hosts/[^/]+/esxi/[^/]+)$')
 
 def fail(code=403,message='Access denied'): raise HTTPException(code,message)
 def ident(): return secrets.token_hex(12)
@@ -40,8 +40,13 @@ async def protection(request,call_next):
             from urllib.parse import urlparse
             if urlparse(origin).netloc!=request.headers.get('host'): return JSONResponse({'detail':'Origin rejected'},403)
         limit=65_000_000 if request.url.path=='/api/backup/restore' else 8_000_000
-        if int(request.headers.get('content-length','0'))>limit: return JSONResponse({'detail':'File too large'},413)
-    if request.method not in ['GET','HEAD'] and request.url.path.startswith('/api'):
+        length=request.headers.get('content-length')
+        if length is None:
+            # A body without a declared length (chunked) could bypass the size limit.
+            if request.headers.get('transfer-encoding'): return JSONResponse({'detail':'Content-Length required'},411)
+        elif not length.isdigit(): return JSONResponse({'detail':'Invalid Content-Length'},400)
+        elif int(length)>limit: return JSONResponse({'detail':'File too large'},413)
+    if request.method not in ['GET','HEAD'] and request.url.path.startswith('/api') and not NETWORK_BOUND.match(request.url.path):
         async with mutation_lock:r=await call_next(request)
     else:r=await call_next(request)
     r.headers['X-Content-Type-Options']='nosniff'
@@ -94,6 +99,26 @@ def logout(request:Request):
 @app.get('/api/me')
 def me(request:Request): return public_user(current(request))
 
+def valid_password(value):
+    return isinstance(value,str) and 12<=len(value)<=256
+
+@app.post('/api/me/password')
+async def change_password(request:Request):
+    u=current(request);b=await request.json()
+    key='password:'+u['id']
+    attempts[key]=[t for t in attempts[key] if t>time.time()-900]
+    if len(attempts[key])>=10: fail(429,'Too many attempts. Try again in 15 minutes.')
+    attempts[key].append(time.time())
+    if not verify_password(str(b.get('currentPassword',''))[:256],u['password']): fail(401,'Current password is incorrect / رمز فعلی اشتباه است')
+    attempts[key]=[]
+    if not valid_password(b.get('newPassword')): fail(422,'Password must be at least 12 characters')
+    with db() as c:
+        c.execute('UPDATE users SET password=? WHERE id=?',(hash_password(b['newPassword']),u['id']))
+        # Sign out every other session; keep this one.
+        c.execute('DELETE FROM sessions WHERE user_id=? AND token<>?',(u['id'],digest(request.cookies.get('rooja_session',''))))
+        audit(c,u['id'],'user.password.change',u['username'])
+    return {'ok':True}
+
 @app.get('/api/companies')
 def companies(request:Request):
     u=current(request,'read')
@@ -136,6 +161,11 @@ async def save_record(company:str,kind:str,request:Request):
         secret=old['secret'] if old else None
         if kind=='clients':
             previous=json.loads(old['data']) if old else {}
+            if previous.get('emailVaultId') and not data.get('email'):
+                # Email removed: its stored password must not stay behind in the vault.
+                # Deleting a secret reveals nothing, so editing rights are enough.
+                c.execute("DELETE FROM records WHERE id=? AND company_id=? AND kind='vault'",(previous['emailVaultId'],company))
+                audit(c,u['id'],'email.secret.delete',data['name'],company)
             data['emailVaultId']=previous.get('emailVaultId','') if data.get('email') else ''
             if b.get('emailPassword'):
                 if 'vault' not in u['permissions']: fail()
@@ -177,6 +207,10 @@ def delete_record(company:str,id:str,request:Request):
         if r['kind']=='vault' and 'vault' not in u['permissions']: fail()
         for other in tenant_records(c,company).values():
             if other['id']!=id and any(other.get(field)==id for field in REFERENCE_KINDS): fail(409,'ابتدا وابستگی را ویرایش یا حذف کنید / Reassign or remove dependency first: '+('Vault' if other['kind']=='vault' else other['name']))
+        linked=json.loads(r['data']).get('emailVaultId') if r['kind']=='clients' else ''
+        if linked:
+            c.execute("DELETE FROM records WHERE id=? AND company_id=? AND kind='vault'",(linked,company))
+            audit(c,u['id'],'email.secret.delete',json.loads(r['data'])['name'],company)
         if r['kind']=='devices':
             c.execute('DELETE FROM discovery_runs WHERE company_id=? AND device_id=?',(company,id))
             c.execute('DELETE FROM ssh_pins WHERE company_id=? AND device_id=?',(company,id))
@@ -364,6 +398,22 @@ def remove_user(id:str,request:Request):
         if not u['admin'] and not set(target_permissions)<=set(u['permissions']):fail()
         if r['admin'] or id==u['id'] or (not u['admin'] and not set(json.loads(r['companies']))<=set(u['companies'])): fail()
         c.execute('DELETE FROM sessions WHERE user_id=?',(id,));c.execute('DELETE FROM users WHERE id=?',(id,));audit(c,u['id'],'user.delete',r['username'])
+    return {'ok':True}
+
+@app.post('/api/users/{id}/password')
+async def reset_password(id:str,request:Request):
+    u=current(request,'users');b=await request.json()
+    if not valid_password(b.get('password')): fail(422,'Password must be at least 12 characters')
+    with db() as c:
+        r=c.execute('SELECT * FROM users WHERE id=?',(id,)).fetchone()
+        if not r: fail(404)
+        # Same scope rules as removing a user; the main administrator changes their own password in their account.
+        if r['admin'] or id==u['id']: fail()
+        target_permissions=json.loads(c.execute('SELECT permissions FROM roles WHERE id=?',(r['role_id'],)).fetchone()[0])
+        if not u['admin'] and (r['role_id']=='admin' or not set(target_permissions)<=set(u['permissions']) or not set(json.loads(r['companies']))<=set(u['companies'])): fail()
+        c.execute('UPDATE users SET password=? WHERE id=?',(hash_password(b['password']),id))
+        c.execute('DELETE FROM sessions WHERE user_id=?',(id,))
+        audit(c,u['id'],'user.password.reset',r['username'])
     return {'ok':True}
 
 @app.get('/api/audit')

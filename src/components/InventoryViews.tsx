@@ -1,3 +1,4 @@
+import React from "react";
 import { HostHealth, aged } from "./HostHealth";
 import { EsxiSync } from "./EsxiSync";
 import {
@@ -11,7 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Row } from "../api";
-import { Translate, sitePath, media } from "../inventory";
+import { Translate, sitePath, media, fmtDate, fmtNum } from "../inventory";
 type Props = {
   rows: Row[];
   items: Row[];
@@ -129,7 +130,9 @@ export function HostsView({
                 {host.name}
               </h2>
               <p>
-                {sitePath(rows, host.siteId)} · {host.platform} · {host.ip}
+                {[sitePath(rows, host.siteId), host.platform, host.ip]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             </div>
             <Actions
@@ -140,10 +143,15 @@ export function HostsView({
             />
           </div>
           <div className="host-specs">
-            <span>{host.model || "—"}</span>
-            <span>CPU: {host.cpu || "—"}</span>
-            <span>RAM: {host.ram || "—"} GB</span>
-            <span>{host.storage || "—"}</span>
+            {host.model && <span><bdi>{host.model}</bdi></span>}
+            {host.cpu && <span>CPU · <bdi>{host.cpu}</bdi></span>}
+            {host.ram && <span>RAM · <bdi>{host.ram} GB</bdi></span>}
+            {host.storage && <span>{t("ذخیره‌سازی", "Storage")} · <bdi>{host.storage}</bdi></span>}
+            {!host.model && !host.cpu && !host.ram && !host.storage && (
+              <span className="muted">
+                {t("مشخصات سخت‌افزار ثبت نشده", "No hardware details yet")}
+              </span>
+            )}
           </div>
           {host._sync && (
             <div className="host-observation">
@@ -190,8 +198,19 @@ export function HostsView({
                       </small>
                     )}
                     <small>
-                      {vm.ip} · {vm.os} · VLAN{" "}
-                      {rows.find((v) => v.id === vm.vlanId)?.vid || "—"}
+                      {[
+                        vm.ip,
+                        vm.os,
+                        rows.find((v) => v.id === vm.vlanId) &&
+                          "VLAN " + rows.find((v) => v.id === vm.vlanId)?.vid,
+                      ]
+                        .filter(Boolean)
+                        .map((part, i) => (
+                          <React.Fragment key={i}>
+                            {i > 0 && " · "}
+                            <bdi>{part}</bdi>
+                          </React.Fragment>
+                        ))}
                     </small>
                   </div>
                   <Actions
@@ -267,7 +286,7 @@ export function CircuitsView({
             </div>
             <div className={"circuit-line " + c.medium}>
               <span>{c.bandwidth}</span>
-              <ArrowRight size={20} />
+              <ArrowRight size={20} className="flip-rtl" />
             </div>
             <div>
               <MapPin size={20} />
@@ -328,19 +347,20 @@ export function RenewalBanner({
           <div>
             <b>{a.name}</b>
             <small>
-              {a.companyName} · {a.siteName} · {a.expiresOn}
+              {[a.companyName, a.siteName].filter(Boolean).join(" · ")} ·{" "}
+              <span title={a.expiresOn}>{fmtDate(a.expiresOn, t("fa", "en") === "fa")}</span>
             </small>
           </div>
           <span>
             {a.daysRemaining < 0
               ? t(
-                  `${-a.daysRemaining} روز گذشته`,
+                  `${fmtNum(-a.daysRemaining, true)} روز گذشته`,
                   `${-a.daysRemaining} days overdue`,
                 )
               : a.daysRemaining === 0
                 ? t("امروز", "Today")
                 : t(
-                    `${a.daysRemaining} روز مانده`,
+                    `${fmtNum(a.daysRemaining, true)} روز مانده`,
                     `${a.daysRemaining} days left`,
                   )}
           </span>

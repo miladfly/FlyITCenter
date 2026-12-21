@@ -192,6 +192,56 @@ Object.assign(labels, {
   remoteVlanId: ["VLAN مقصد", "Destination VLAN"],
   bandwidth: ["پهنای باند", "Bandwidth"],
   provider: ["ارائه‌دهنده", "Provider"],
-  expiresOn: ["تاریخ انقضا (میلادی)", "Expiry date (Gregorian)"],
+  expiresOn: ["تاریخ انقضا", "Expiry date"],
   warningDays: ["هشدار از چند روز قبل", "Alert days before expiry"],
 });
+/** Pages where importing a workbook makes sense. */
+export const IMPORT_PAGES = ["dashboard", "sites", "vlans", "servers", "devices", "clients", "vault", "hosts"];
+/** One line under each page title: what the page is for. */
+export const pageIntro: Record<string, [string, string]> = {
+  companies: ["هر شرکت یک فضای مستقل با شعب، شبکه و خزانهٔ جداگانه است.", "Each company is a separate space with its own sites, network and vault."],
+  sites: ["دفترها، کارخانه‌ها و سالن‌ها را به‌صورت درختی تعریف کنید؛ همه‌چیز به محل خود وصل می‌شود.", "Define offices, plants and halls as a tree; everything else attaches to a location."],
+  topology: ["نقشهٔ تجهیزات و ارتباط شعب، ساخته‌شده از اطلاعات ثبت‌شدهٔ شما.", "A map of devices and site links, drawn from what you have documented."],
+  circuits: ["فیبر، رادیو، کابل و تونل‌های بین شعب را با تجهیزات و VLAN دو سمت ثبت کنید.", "Document fiber, radio, cable and tunnels between sites, with both ends."],
+  hosts: ["هایپروایزرها و ماشین‌های مجازی هر هاست؛ ESXi قابل همگام‌سازی است.", "Hypervisors and the VMs on each; ESXi hosts can be synced."],
+  renewals: ["تاریخ انقضای لایسنس‌ها و سرویس‌ها؛ پیش از موعد هشدار می‌گیرید.", "Licence and service expiry dates, with an alert before each one."],
+  vlans: ["VLANها، بازهٔ IP و دروازهٔ هر محل.", "VLANs, subnets and gateways for each location."],
+  servers: ["سرورها و سرویس‌ها، همراه هاست و VLAN مربوط.", "Servers and services, with their host and VLAN."],
+  devices: ["سوئیچ‌ها و تجهیزات شبکه، پورت‌ها و اتصال‌های هر کدام.", "Switches and network gear, their ports and connections."],
+  clients: ["کاربران و کامپیوترها، IP، داخلی تلفن و ایمیل سازمانی.", "People and their computers, IPs, phone extensions and work email."],
+  vault: ["رمزهای رمزنگاری‌شده؛ هر مشاهده با تأیید رمز حساب و ثبت در گزارش.", "Encrypted secrets; every reveal needs your password and is logged."],
+  access: ["کاربران، نقش‌ها و شرکت‌هایی که هر نفر به آن دسترسی دارد.", "Users, roles and the companies each person can see."],
+  backup: ["کل داده‌ها را در یک فایل رمزدار نگه دارید یا از آن بازیابی کنید.", "Keep all data in one encrypted file, or restore from one."],
+  audit: ["چه کسی، چه زمانی، چه کاری کرده است.", "Who did what, and when."],
+};
+const AUDIT: Record<string, [string, string, string]> = {
+  login: ["ورود به سیستم", "Signed in", "info"],
+  "record.save": ["ذخیرهٔ رکورد", "Saved a record", "edit"],
+  "record.delete": ["حذف رکورد", "Deleted a record", "danger"],
+  "company.create": ["ایجاد شرکت", "Created a company", "edit"],
+  "company.delete": ["حذف شرکت", "Deleted a company", "danger"],
+  "asset.reclassify": ["تغییر نوع دارایی", "Changed an asset type", "edit"],
+  "vault.reveal": ["مشاهدهٔ رمز", "Revealed a secret", "secure"],
+  "vault.rotate": ["تغییر رمز ذخیره‌شده", "Rotated a secret", "secure"],
+  "email.secret.save": ["ذخیرهٔ رمز ایمیل", "Saved an email password", "secure"],
+  "email.secret.delete": ["حذف رمز ایمیل", "Deleted an email password", "danger"],
+  "workbook.import": ["ورود فایل اکسل", "Imported a workbook", "edit"],
+  "user.create": ["ایجاد کاربر", "Created a user", "secure"],
+  "user.delete": ["حذف کاربر", "Deleted a user", "danger"],
+  "user.password.change": ["تغییر رمز حساب", "Changed own password", "secure"],
+  "user.password.reset": ["تعیین رمز جدید برای کاربر", "Reset a user's password", "secure"],
+  "role.create": ["ایجاد نقش", "Created a role", "secure"],
+  "role.update": ["ویرایش نقش", "Updated a role", "secure"],
+  "role.delete": ["حذف نقش", "Deleted a role", "danger"],
+  "backup.export": ["دریافت نسخهٔ پشتیبان", "Exported a backup", "secure"],
+  "backup.restore": ["بازیابی نسخهٔ پشتیبان", "Restored a backup", "danger"],
+  "switch.sync": ["همگام‌سازی سوئیچ", "Synced a switch", "info"],
+  "discovery.preview": ["دریافت اطلاعات سوئیچ", "Collected switch data", "info"],
+  "discovery.accept": ["تأیید اطلاعات سوئیچ", "Accepted switch data", "edit"],
+  "ssh.trust": ["تأیید کلید SSH", "Trusted an SSH key", "secure"],
+  "ssh.test": ["آزمایش اتصال SSH", "Tested SSH", "info"],
+  "esxi.sync": ["همگام‌سازی ESXi", "Synced ESXi", "info"],
+};
+/** [Persian label, English label, tone] for an audit action code. */
+export const auditLabel = (action: string): [string, string, string] =>
+  AUDIT[action] || [action, action, "info"];
