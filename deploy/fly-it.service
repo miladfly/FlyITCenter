@@ -1,0 +1,25 @@
+[Unit]
+Description=Fly IT Center
+After=network.target
+
+[Service]
+User=flyit
+Group=flyit
+WorkingDirectory=/opt/fly-it-center
+Environment=ROOJA_DATA=/var/lib/fly-it ROOJA_COOKIE_SECURE=1 PYTHONDONTWRITEBYTECODE=1
+UMask=0077
+# Listens only on localhost; nginx in front handles HTTPS for the public name.
+ExecStart=/opt/fly-it-center/.venv/bin/python -m uvicorn backend.app:app --host 127.0.0.1 --port __PORT__ --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-access-log
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/fly-it
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

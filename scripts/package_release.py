@@ -26,3 +26,19 @@ with zipfile.ZipFile(TARGET) as full, zipfile.ZipFile(UPDATE,'w',zipfile.ZIP_DEF
 import hashlib
 for archive in (TARGET,UPDATE):
     archive.with_suffix('.zip.sha256').write_text(hashlib.sha256(archive.read_bytes()).hexdigest()+'  '+archive.name+'\n')
+
+# Linux server package: the program plus the nginx/systemd installer, no Windows launchers.
+SERVER=ROOT.parent/'Fly-IT-Center-2.6.0-Server.zip'
+with zipfile.ZipFile(TARGET) as full, zipfile.ZipFile(SERVER,'w',zipfile.ZIP_DEFLATED) as server:
+    for name in full.namelist():
+        relative=name.split('/',1)[1]
+        if relative.startswith(('backend/','dist/')) or relative in ['requirements.txt','PATCH-2.6.0.md']:
+            server.writestr(name,full.read(name))
+    for path in sorted((ROOT/'deploy').rglob('*')):
+        if path.is_file():
+            info=zipfile.ZipInfo('Fly-IT-Center/'+str(path.relative_to(ROOT)),date_time=(2026,12,29,0,0,0))
+            info.external_attr=(0o755 if path.suffix=='.sh' else 0o644)<<16
+            server.writestr(info,path.read_bytes(),zipfile.ZIP_DEFLATED)
+    server.write(ROOT/'DEPLOY-SERVER.md','Fly-IT-Center/DEPLOY-SERVER.md')
+SERVER.with_suffix('.zip.sha256').write_text(hashlib.sha256(SERVER.read_bytes()).hexdigest()+'  '+SERVER.name+'\n')
+print(f'Server package: {SERVER.stat().st_size:,} bytes')
