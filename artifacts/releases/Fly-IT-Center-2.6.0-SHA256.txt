@@ -1,3 +1,3 @@
 2bd721904fd21f042040d1dc3894b4a308325769d4adbf08b0f86f7b2582ca05  Fly-IT-Center-2.6.0-Update.zip
 cddc363f616ad207ac34b3e8ba22d018042712b7fbf67e71ccb7b2e5cddd68ea  Fly-IT-Center-v2.6.0-Windows.zip
-ad2ae0d5d083b350996435110bb1e1cd9f3f7b1ee8747a06db1caeb4740f1351  Fly-IT-Center-2.6.0-Server.zip
+4e6259eeacb2240e9844de7246ca2a9dfe1e34d2fe55b7a7ba83dfdf5a869fe1  Fly-IT-Center-2.6.0-Server.zip

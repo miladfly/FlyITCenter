@@ -1,0 +1,11 @@
+
+it.flydigital.ir {
+  # Backup restore accepts files up to 65 MB.
+  request_body {
+    max_size 65MB
+  }
+  # Optional: allow only your office IP. Remove the # marks and set the IP.
+  # @outside not remote_ip 203.0.113.10
+  # respond @outside 403
+  reverse_proxy flyit:8701
+}
